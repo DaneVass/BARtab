@@ -37,9 +37,9 @@ workflow BULK {
             reference = file ( params.ref )
         }
 
-        params.multiqc_config = "$baseDir/assets/multiqc_config.yaml"
-        multiqcConfig         = Channel.fromPath ( params.multiqc_config, checkIfExists: true )
-        output                = Channel.fromPath ( params.outdir, type: 'dir', relative: true )
+        multiqcConfig = Channel.fromPath ( params.multiqc_config, checkIfExists: true )
+        // QC files parsed by MultiQC
+        multiqcFiles  = Channel.empty()
 
         ///////////////
         // workflows //
@@ -48,11 +48,13 @@ workflow BULK {
         SOFTWARE_CHECK()
 
         FASTQC( readsChannel )
+        multiqcFiles = multiqcFiles.mix( FASTQC.out.zip )
 
         if ( params.mode == "single-bulk" ) {
             reads = readsChannel
         } else if ( params.mode == "paired-bulk" ) {
             reads = MERGE_READS ( readsChannel ).merged_reads
+            multiqcFiles = multiqcFiles.mix( MERGE_READS.out.hist, MERGE_READS.out.log )
         }
         
         // skip quality filtering if minimum phred score is set to 0 and also no complexity threshold
@@ -62,9 +64,11 @@ workflow BULK {
             filtered_reads = reads
         } else {
             filtered_reads = FILTER_READS ( reads ).reads
+            multiqcFiles = multiqcFiles.mix( FILTER_READS.out.json )
         }
 
         trimmed_reads = CUTADAPT_READS ( filtered_reads ).reads
+        multiqcFiles = multiqcFiles.mix( CUTADAPT_READS.out.log )
 
         ////////// reference-based workflow //////////
 
@@ -82,6 +86,7 @@ workflow BULK {
 
             BUILD_BOWTIE_INDEX ( reference                             )
             BOWTIE_ALIGN       ( BUILD_BOWTIE_INDEX.out, trimmed_reads )
+            multiqcFiles = multiqcFiles.mix( BOWTIE_ALIGN.out.log )
 
             // filter alignments if barcode has fixed length
             // this checks if the barcode aligns to the either 3' or 5' end of the reference and not in the middle (which is not possible if an adapter has been trimmed)
@@ -126,6 +131,5 @@ workflow BULK {
 
         //// report ////
 
-        // pass counts to multiqc so it waits to run until all samples are processed
-        MULTIQC ( multiqcConfig, output, COMBINE_BARCODE_COUNTS.out ) 
+        MULTIQC ( multiqcConfig, multiqcFiles.flatten().collect() )
 }

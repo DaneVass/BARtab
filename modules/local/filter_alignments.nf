@@ -8,7 +8,7 @@ process FILTER_ALIGNMENTS {
         tuple val(sample_id), path(reads)
 
     output:
-        tuple val(sample_id), path("${sample_id}.mapped_filtered.sam"), emit: bam
+        tuple val(sample_id), path("${sample_id}.mapped_filtered.sam"), emit: mapped_reads
     
     script:
         """

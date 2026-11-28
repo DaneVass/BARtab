@@ -22,7 +22,7 @@ A Nextflow pipeline to tabulate synthetic barcode counts from NGS data
 BARtab integrates with the R package [bartools](https://github.com/DaneVass/bartools) for downstream QC, analysis and visualization of population-level and single-cell level cellular barcoding datasets.  
 Please see our [preprint](https://www.biorxiv.org/content/10.1101/2023.11.21.568179v1.full) for application examples. 
 
-Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4 and v1.5.
+Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4, v1.5 and v1.6.
 
 ## Parameters
 
@@ -64,6 +64,7 @@ Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4 and v1.5.
                                     If constant regions are trimmed on both ends, reads are filtered for this length. 
                                     If either constant region is trimmed, this is the maximum sequence length. 
                                     If barcode_length is set, alignments to the middle of a barcode sequence are filtered out.
+      --trim_length              Trim barcode reads to min_readlength before mapping. Only with constants up or down [default = false]
 
     Mapping arguments:
       --alnmismatches            Number of allowed mismatches during reference mapping [default = 2]
@@ -84,7 +85,10 @@ Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4 and v1.5.
       --umi_count_filter         Minimum number of UMIs per barcode per cell [default = 1]
       --umi_fraction_filter      Minimum fraction of UMIs per barcode per cell compared to dominant barcode in cell 
                                     (barcode supported by most UMIs) [default = 0.3]
-      --pipeline                 To specify preprocessing pipeline <starsolo, cellranger, saw, splitpipe> [default = cellranger]
+      --pipeline                 Pipeline that generated the single-cell input <cellranger, starsolo, splitpipe, saw> [default = cellranger]
+                                    cellranger, starsolo: BAM from Cell Ranger or STARsolo, or amplicon fastq files
+                                    splitpipe: BAM from Parse Biosciences split-pipe
+                                    saw: fastq files from the Stereo-seq SAW pipeline
 
     Resources:
       --max_cpus                 Maximum number of CPUs [default = 6]
@@ -299,7 +303,8 @@ ln -s cellranger/results/outs/possorted_genome_bam.bam Sample_Pool-1-231114.bam
 ```
 
 When using the reference-based workflow, it is recommended to set the parameter `constants` to `all` to get maximum recovery of barcodes from randomly fragmented reads.  
-This parameter setting is not compatible with the reference-free workflow since barcode fragments covering different parts of a barcode cannot be clustered. 
+This parameter setting is not compatible with the reference-free workflow since barcode fragments covering different parts of a barcode cannot be clustered.  
+The reference-free workflow and `cluster_unmapped` are not available for BAM input or SAW data, because cell ID and UMI are only added to read names of mapped reads. 
 
 ## Debugging the pipeline
 

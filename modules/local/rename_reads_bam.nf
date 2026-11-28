@@ -20,9 +20,18 @@ process RENAME_READS_BAM {
         # get lines from input bam (containing cb and umi info) that are mapped to ref
         # create header that contains cb and umi, needed for umi_tools count
         # first column is original header to merge on later
-        # piping awk output into sed is faster and uses less CPU and IO and only marginally more memory
-        awk -F"\t" 'FNR==NR {lines[\$1]; next} \$1 in lines' <(samtools view $sam) <(samtools view -f 4 -d CB $bam) |\
-        parallel -j ${task.cpus} --pipe 'sed "s/^\\([^\t]*\\).*CB:Z:\\([^\t]*\\)-1.*UB:Z:\\([^\t]*\\).*/\\1\t\\1_\\2_\\3/g"' |\
+        # CB and UB tags are found in any order. Cell Ranger's -1 suffix is removed, STARsolo barcodes have none
+        awk -F"\t" -v OFS="\t" '
+            FNR==NR {lines[\$1]; next}
+            \$1 in lines {
+                cb = ""; ub = ""
+                for (i = 12; i <= NF; i++) {
+                    if (\$i ~ /^CB:Z:/) cb = substr(\$i, 6)
+                    else if (\$i ~ /^UB:Z:/) ub = substr(\$i, 6)
+                }
+                sub(/-1\$/, "", cb)
+                print \$1, \$1 "_" cb "_" ub
+            }' <(samtools view $sam | cut -f1) <(samtools view -f 4 -d CB $bam) |\
         sort -S 2G -k1,1 > read_names.txt
 
         # join based on first column, then print all but first column

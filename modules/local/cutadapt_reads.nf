@@ -20,11 +20,19 @@ process CUTADAPT_READS{
         def min_len_both = params.barcode_length ? "-m ${params.barcode_length}" : "-m ${params.min_readlength}"
 
         if(params.constants == "all") {
+            // split cpus between the 3 cutadapt runs. -j 0 would make cutadapt use all available cores
+            def cpus_each = Math.max(1, task.cpus.intdiv(3))
             """
-            cutadapt -j \$((${task.cpus} / 3)) -g "${params.upconstant};o=${params.up_coverage};required...${params.downconstant};o=${params.down_coverage};required" --trimmed-only --max-n=0  ${min_len_both} -e ${params.constantmismatches} ${max_len} ${reads} > ${sample_id}.trimmed_both.fastq 2> ${sample_id}.cutadapt_both.log &
-            cutadapt -j \$((${task.cpus} / 3)) -g "${params.upconstant};o=${params.up_coverage}" --trimmed-only --max-n=0 -m ${params.min_readlength} -e ${params.constantmismatches} ${max_len} ${reads} > ${sample_id}.trimmed_up.fastq 2> ${sample_id}.cutadapt_up.log &
-            cutadapt -j \$((${task.cpus} / 3)) -a "${params.downconstant};o=${params.down_coverage}" --trimmed-only --max-n=0 -m ${params.min_readlength} -e ${params.constantmismatches} ${max_len} ${reads} > ${sample_id}.trimmed_down.fastq 2> ${sample_id}.cutadapt_down.log &
-            wait
+            cutadapt -j ${cpus_each} -g "${params.upconstant};o=${params.up_coverage};required...${params.downconstant};o=${params.down_coverage};required" --trimmed-only --max-n=0  ${min_len_both} -e ${params.constantmismatches} ${max_len} ${reads} > ${sample_id}.trimmed_both.fastq 2> ${sample_id}.cutadapt_both.log &
+            pid_both=\$!
+            cutadapt -j ${cpus_each} -g "${params.upconstant};o=${params.up_coverage}" --trimmed-only --max-n=0 -m ${params.min_readlength} -e ${params.constantmismatches} ${max_len} ${reads} > ${sample_id}.trimmed_up.fastq 2> ${sample_id}.cutadapt_up.log &
+            pid_up=\$!
+            cutadapt -j ${cpus_each} -a "${params.downconstant};o=${params.down_coverage}" --trimmed-only --max-n=0 -m ${params.min_readlength} -e ${params.constantmismatches} ${max_len} ${reads} > ${sample_id}.trimmed_down.fastq 2> ${sample_id}.cutadapt_down.log &
+            pid_down=\$!
+            # wait on each PID so a failed run fails the task (a bare wait always returns 0)
+            wait \$pid_both
+            wait \$pid_up
+            wait \$pid_down
             cat ${sample_id}.trimmed_*.fastq > ${sample_id}.trimmed.fastq
 
             # check if cutadapt trimmed any reads, else throw error to exclude file

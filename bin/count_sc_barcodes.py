@@ -10,8 +10,8 @@ print("############ Count UMI ############\n")
 # read output of umi-tools count_tab
 umitools_demultiplexed = pd.read_csv(in_file, sep="\t")
 
-# fix weird string encoding of cell barcodes
-umitools_demultiplexed["cell"] = umitools_demultiplexed["cell"].str.replace("b", "").str.replace("\'", "")
+# fix weird string encoding of cell barcodes: b'ACGT' -> ACGT
+umitools_demultiplexed["cell"] = umitools_demultiplexed["cell"].str.replace(r"^b'|'$", "", regex=True)
 
 # count # UMIs supporting barcode in cell
 print(f"Cell ID-UMI-barcode combinations after UMI error correction: {umitools_demultiplexed['count'].values.sum()}")

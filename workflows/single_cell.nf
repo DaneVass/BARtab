@@ -59,9 +59,9 @@ workflow SINGLE_CELL {
             reference = file( params.ref )
         }
 
-        params.multiqc_config = "$baseDir/assets/multiqc_config.yaml"
-        multiqcConfig         = Channel.fromPath ( params.multiqc_config, checkIfExists: true )
-        output                = Channel.fromPath ( params.outdir, type: 'dir', relative: true )
+        multiqcConfig = Channel.fromPath ( params.multiqc_config, checkIfExists: true )
+        // QC files parsed by MultiQC
+        multiqcFiles  = Channel.empty()
 
         ///////////////
         // workflows //
@@ -77,6 +77,7 @@ workflow SINGLE_CELL {
 
         } else if ( params.input_type == "fastq" ) {
             FASTQC( readsChannel )
+            multiqcFiles = multiqcFiles.mix( FASTQC.out.zip )
 
             // use provided whitelist of cell barcodes (e.g. cellranger) or generate a whitelist with provided number of cells
             whitelist = ( params.whitelist_indir ? whitelistChannel : UMITOOLS_WHITELIST ( readsChannel ).whitelist )
@@ -89,10 +90,9 @@ workflow SINGLE_CELL {
             // skip quality filtering if minimum phred score is set to 0 and also no complexity threshold
             // fastp by default will remove reads with >5 N bases
             // Cutadapt will filter reads with any N bases in any case --max-n=0
-            if ( ( params.minqual == 0 | params.pctqual == 0 ) & params.complexity_threshold == 0 ) {
-                filtered_reads = r2_fastq
-            } else {
+            if ( !( ( params.minqual == 0 | params.pctqual == 0 ) & params.complexity_threshold == 0 ) ) {
                 r2_fastq = FILTER_READS ( r2_fastq ).reads
+                multiqcFiles = multiqcFiles.mix( FILTER_READS.out.json )
             }
 
         } else if (params.input_type == "bam") {
@@ -102,6 +102,7 @@ workflow SINGLE_CELL {
         }
 
         trimmed_reads = CUTADAPT_READS ( r2_fastq ).reads
+        multiqcFiles = multiqcFiles.mix( CUTADAPT_READS.out.log )
         
         if ( params.input_type == "fastq" & params.pipeline == "saw" ) {
             trimmed_reads = RENAME_READS_SAW ( CUTADAPT_READS.out.reads )
@@ -123,6 +124,7 @@ workflow SINGLE_CELL {
 
             BUILD_BOWTIE_INDEX ( reference                             )
             BOWTIE_ALIGN       ( BUILD_BOWTIE_INDEX.out, trimmed_reads )
+            multiqcFiles = multiqcFiles.mix( BOWTIE_ALIGN.out.log )
 
             // filter alignments if barcode has fixed length
             // barcodes must align to start or end position of the reference, not the middle
@@ -190,6 +192,5 @@ workflow SINGLE_CELL {
 
         //// report ////
 
-        // pass counts to multiqc so it waits to run until all samples are processed
-        MULTIQC ( multiqcConfig, output, PARSE_BARCODES_SC.out.counts )
+        MULTIQC ( multiqcConfig, multiqcFiles.flatten().collect() )
 }

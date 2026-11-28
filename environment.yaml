@@ -5,6 +5,7 @@ channels:
   - conda-forge
 dependencies:
   - python=3.10.11
+  - pandas>=1.5
   - nextflow=23.04.1
   - r-base=4.2.0
   - r-dplyr=1.0.9
