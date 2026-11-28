@@ -31,7 +31,7 @@ def helpMessage() {
   log.info logo + """
 
 ---------------------- Tabulate Barcode Counts in NGS data ----------------------
-                               Version = 1.5.0
+                               Version = ${workflow.manifest.version}
 
   Usage: nextflow run danevass/bartab --indir <input dir>
                                       --outdir <output dir>
@@ -70,6 +70,7 @@ def helpMessage() {
                                     If constant regions are trimmed on both ends, reads are filtered for this length. 
                                     If either constant region is trimmed, this is the maximum sequence length. 
                                     If barcode_length is set, alignments to the middle of a barcode sequence are filtered out.
+      --trim_length              Trim barcode reads to min_readlength before mapping. Only with constants up or down [default = false]
 
     Mapping arguments:
       --alnmismatches            Number of allowed mismatches during reference mapping [default = 2]
@@ -81,7 +82,7 @@ def helpMessage() {
       --cluster_ratio            Cluster ratio for message passing clustering. 
                                     A cluster of barcode sequences can absorb a smaller one only if it is at least x times bigger [default = 3].
 
-    Sincle-cell arguments:
+    Single-cell arguments:
       --cb_umi_pattern           Cell barcode and UMI pattern on read 1, required for fastq input. 
                                     N = UMI position, C = cell barcode position [default = CCCCCCCCCCCCCCCCNNNNNNNNNNNN]
       --cellnumber               Number of cells expected in sample, only required when fastq provided. whitelist_indir and cellnumber are mutually exclusive
@@ -90,7 +91,10 @@ def helpMessage() {
       --umi_count_filter         Minimum number of UMIs per barcode per cell [default = 1]
       --umi_fraction_filter      Minimum fraction of UMIs per barcode per cell compared to dominant barcode in cell 
                                     (barcode supported by most UMIs) [default = 0.3]
-      --pipeline                 To specify if input fastq files were created by SAW pipeline
+      --pipeline                 Pipeline that generated the single-cell input <cellranger, starsolo, splitpipe, saw> [default = cellranger]
+                                    cellranger, starsolo: BAM from Cell Ranger or STARsolo, or amplicon fastq files
+                                    splitpipe: BAM from Parse Biosciences split-pipe
+                                    saw: fastq files from the Stereo-seq SAW pipeline
 
     Resources:
       --max_cpus                 Maximum number of CPUs [default = 6]
@@ -146,6 +150,20 @@ if (params.constants == "both" && params.barcode_length && params.min_readlength
 if (params.mode == "single-cell" && params.input_type == "fastq" && params.pipeline != "saw" && !params.whitelist_indir && !params.cellnumber) {
   error "Error: Please provide either a whitelist or the expected number of cells for cell ID and UMI extraction."
 }
+if (params.mode == "single-cell" && !["cellranger", "starsolo", "splitpipe", "saw"].contains(params.pipeline)) {
+  error "Error: unsupported value for parameter pipeline. Choose either cellranger, starsolo, splitpipe or saw (default cellranger)."
+}
+if (params.mode == "single-cell" && params.pipeline == "splitpipe" && params.input_type != "bam") {
+  error "Error: pipeline=splitpipe requires input_type=bam."
+}
+if (params.mode == "single-cell" && params.pipeline == "saw" && params.input_type != "fastq") {
+  error "Error: pipeline=saw requires input_type=fastq."
+}
+// clustering with starcode-umi requires cell barcode and UMI in the read name as added by umi_tools extract.
+// reads from BAM input only get them after mapping and SAW reads use a different read name format.
+if (params.mode == "single-cell" && (params.input_type == "bam" || params.pipeline == "saw") && (!params.ref || params.cluster_unmapped)) {
+  error "Error: reference-free mode and cluster_unmapped are only supported for single-cell fastq input from 10X-style amplicon sequencing. Please provide a reference and set cluster_unmapped=false."
+}
 
 //--------------------------------------------------------------------------------------
 // Pipeline Config
@@ -157,7 +175,7 @@ log.info logo
 // https://www.coolgenerator.com/ascii-text-generator Delta Corps Priest 1
 log.info ""
 log.info " ---------------------- Tabulate Barcode Counts in NGS ----------------------"
-log.info "                               Version = 1.5.0 "
+log.info "                               Version = ${workflow.manifest.version} "
 log.info ""
 log.info "      Run parameters: "
 log.info " ========================"
@@ -249,43 +267,40 @@ workflow {
 // Post processing
 //--------------------------------------------------------------------------------------
 
-// Mail notification
-
-if (!params.email) { 
-    log.info '\n'
-}
-else {
-    log.info "\n"
-    log.info "Sending runtime report to ${params.email}\n"
-
-    workflow.onComplete {
-
-    def msg = """\
-        Pipeline execution summary
-        ---------------------------
-        Completed at: ${workflow.complete}
-        Duration    : ${workflow.duration}
-        Success     : ${workflow.success}
-        workDir     : ${workflow.workDir}
-        exit status : ${workflow.exitStatus}
-        Error report: ${workflow.errorReport ?: '-'}
-        """
-        .stripIndent()
-    
-    sendMail(to: params.email, subject: "BARtab execution report", body: msg,  attach: "${params.outdir}/multiqc_report.html")
-    }
-}
-
-// Print completion messages
+// Print completion messages and send mail notification
 workflow.onComplete {
     RED='\033[0;31m'
     GREEN='\033[0;32m'
     NC='\033[0m'
-    
+
     log.info ""
     log.info " ---------------------- BARtab Pipeline has finished ----------------------"
     log.info ""
     log.info "Status:   " + (workflow.success ? "${GREEN}SUCCESS${NC}" : "${RED}ERROR${NC}")
     log.info "Pipeline completed at: $workflow.complete"
     log.info "Pipeline runtime: ${workflow.duration}\n"
+
+    if (params.email) {
+        def msg = """\
+            Pipeline execution summary
+            ---------------------------
+            Completed at: ${workflow.complete}
+            Duration    : ${workflow.duration}
+            Success     : ${workflow.success}
+            workDir     : ${workflow.workDir}
+            exit status : ${workflow.exitStatus}
+            Error report: ${workflow.errorReport ?: '-'}
+            """
+            .stripIndent()
+
+        def mail = [to: params.email, subject: "BARtab execution report", body: msg]
+        // MultiQC report does not exist if the pipeline failed before it ran
+        def report = file("${params.outdir}/reports/multiqc/multiqc_report.html")
+        if (report.exists()) {
+            mail.attach = report
+        }
+
+        log.info "Sending runtime report to ${params.email}\n"
+        sendMail(mail)
+    }
 }

@@ -1,6 +1,7 @@
 process STARCODE {
     tag "$sample_id"
-    label "$params.cluster_unmapped" ? "process_medium_bulk" : "process_high_bulk"
+    // with a reference, starcode only runs on unmapped reads, which needs fewer resources
+    label params.ref ? "process_medium_bulk" : "process_high_bulk"
 
     input:
         tuple val(sample_id), path(reads)

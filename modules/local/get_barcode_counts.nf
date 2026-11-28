@@ -8,7 +8,7 @@ process GET_BARCODE_COUNTS {
     output:
         path "${sample_id}_rawcounts.txt"
     
-    shell:
+    script:
         """
         samtools sort -@ ${task.cpus} ${reads} -o ${sample_id}.mapped_sorted.bam
         samtools index -@ ${task.cpus} ${sample_id}.mapped_sorted.bam ${sample_id}.mapped_sorted.bam.bai

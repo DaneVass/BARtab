@@ -6,7 +6,8 @@ process FASTQC {
         tuple val(sample_id), path(reads)
 
     output:
-        tuple path("${sample_id}*.html"), path("${sample_id}*.zip")
+        path "*.html", emit: html
+        path "*.zip", emit: zip
     
     script:
         """

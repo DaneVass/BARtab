@@ -50,7 +50,7 @@ if input_type == "sam":
 
     # get cell barcode and UMI from header
     mapping_output[["read", "CB", "UMI"]] = mapping_output["readname"].str.split(delimiter, expand=True)
-    mapping_output = mapping_output.value_counts(["barcode", "CB", "UMI"]).reset_index()
+    mapping_output = mapping_output.value_counts(["barcode", "CB", "UMI"]).reset_index(name="count")
 
     output = mapping_output[["CB", "UMI", "barcode", "count"]]
 
@@ -58,9 +58,9 @@ if input_type == "sam":
 # only keep CB_UMI barcode combination with highest UMI count
 print(f"Counted {output.shape[0]} cell ID-UMI-barcode combinations ({output['CB'].unique().shape[0]} cells, {output['barcode'].unique().shape[0]} barcodes)")
 
-idx = output.groupby(["CB", "UMI"])['count'].transform(max) == output['count']
+idx = output.groupby(["CB", "UMI"])['count'].transform("max") == output['count']
 output_max = output[idx]
-print(f"Removed {output.shape[0] - output_max.shape[0]} cell ID-UMI-barcode combinations with maximum read count")
+print(f"Removed {output.shape[0] - output_max.shape[0]} cell ID-UMI-barcode combinations without maximum read count")
 print(f"Kept {output_max.shape[0]} ({output_max['CB'].unique().shape[0]} cells, {output_max['barcode'].unique().shape[0]} barcodes)")
 
 # remove ties by removing all duplicated CB_UMI values

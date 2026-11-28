@@ -10,7 +10,7 @@ process FILTER_READS{
         tuple val(sample_id), path("${sample_id}.filtered.fastq.gz"), emit: reads
         path "${sample_id}.filter.log", emit: log
         path "${sample_id}.filter.fastp.html"
-        path "${sample_id}.filter.fastp.json"
+        path "${sample_id}.filter.fastp.json", emit: json
     
     script:
         // if parameter is set, turn on low complexity filtering and set parameter
