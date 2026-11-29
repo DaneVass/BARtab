@@ -69,10 +69,11 @@ print(f"Removed {output_max.shape[0] - output_max_no_ties.shape[0]} cell ID-UMI-
 print(f"Kept {output_max_no_ties.shape[0]} ({output_max_no_ties['CB'].unique().shape[0]} cells, {output_max_no_ties['barcode'].unique().shape[0]} barcodes)")
 
 # write file to pass to umi-tools count_tab
-# create read name that contains a unique index, UMI and cell barcode
+# create read name that contains a unique index, cell barcode and UMI (index_CB_UMI)
+# this is the order umi-tools >= 1.1.5 expects. umi-tools <= 1.1.4 expected index_UMI_CB
 output_max_no_ties = output_max_no_ties.reset_index()
 # it is essential to order by barcode before umi-tools count_tab
 output_max_no_ties = output_max_no_ties.sort_values("barcode")
-output_max_no_ties["read"] = output_max_no_ties["index"].astype(str) + delimiter + output_max_no_ties["UMI"] + delimiter + output_max_no_ties["CB"]
+output_max_no_ties["read"] = output_max_no_ties["index"].astype(str) + delimiter + output_max_no_ties["CB"] + delimiter + output_max_no_ties["UMI"]
 
 output_max_no_ties[["read", "barcode"]].to_csv(out_file, index=False, sep="\t", header=False)

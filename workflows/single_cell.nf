@@ -32,24 +32,24 @@ workflow SINGLE_CELL {
         ///////////////////
 
         if ( params.input_type == "bam" ) {
-            readsChannel = Channel.fromPath ( "${params.indir}/*.bam" )
+            readsChannel = channel.fromPath ( "${params.indir}/*.bam" )
                 // creates the sample name
                 // baseName already removes file type extension
                 .map { file -> tuple ( file.baseName.replaceAll( /\.bam/, '' ), file ) }
                 .ifEmpty { error "Cannot find any *.bam files in: ${params.indir}" }
         } else if ( params.input_type == "fastq" & params.pipeline == "saw" ) {
-            readsChannel = Channel.fromPath ( "${params.indir}/*.fq.gz" )
+            readsChannel = channel.fromPath ( "${params.indir}/*.fq.gz" )
                 // baseName removes .gz
                 .map { file -> tuple ( file.baseName.replaceAll( /\.fq/, '' ), file ) }
                 .ifEmpty { error "Cannot find any *.fq.gz files in: ${params.indir}" }
         } else {
-            readsChannel = Channel.fromFilePairs ( "${params.indir}/*_R{1,2}*.{fastq,fq}.gz" )
+            readsChannel = channel.fromFilePairs ( "${params.indir}/*_R{1,2}*.{fastq,fq}.gz" )
                 .ifEmpty { error "Cannot find any *_R{1,2}*.{fastq,fq}.gz files in: ${params.indir}" }
         }
 
         if ( params.whitelist_indir ) {
             // read in whitelists if provided
-            whitelistChannel = Channel.fromPath ( "${params.whitelist_indir}/*_whitelist.tsv" )
+            whitelistChannel = channel.fromPath ( "${params.whitelist_indir}/*_whitelist.tsv" )
                 // creates the sample name, baseName removes .tsv
                 .map { file -> tuple( file.baseName.replaceAll( /_whitelist$/, '' ), file ) }
                 .ifEmpty { error "Cannot find any *_whitelist.tsv files in: ${params.whitelist_indir}" }
@@ -59,9 +59,9 @@ workflow SINGLE_CELL {
             reference = file( params.ref )
         }
 
-        multiqcConfig = Channel.fromPath ( params.multiqc_config, checkIfExists: true )
+        multiqcConfig = channel.fromPath ( params.multiqc_config, checkIfExists: true )
         // QC files parsed by MultiQC
-        multiqcFiles  = Channel.empty()
+        multiqcFiles  = channel.empty()
 
         ///////////////
         // workflows //
@@ -187,7 +187,7 @@ workflow SINGLE_CELL {
             counts = UMITOOLS_COUNT ( REMOVE_PCR_CHIMERISM.out.barcodes, false, true  ).counts
 
             // place holder empty file instead of SAM file from bowtie mapping
-            PARSE_BARCODES_SC ( counts.combine ( Channel.of( "$projectDir/assets/NO_FILE" ) ) )
+            PARSE_BARCODES_SC ( counts.combine ( channel.of( "$projectDir/assets/NO_FILE" ) ) )
         }
 
         //// report ////
