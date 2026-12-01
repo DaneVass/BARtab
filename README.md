@@ -17,12 +17,13 @@ A Nextflow pipeline to tabulate synthetic barcode counts from NGS data
 - [Module Descriptions](#module-descriptions)
 
 
-![BARtab bartools workflow](assets/BARtab_workflow.png)
+![BARtab bartools workflow](assets/BARtab_pipeline.png)
 
 BARtab integrates with the R package [bartools](https://github.com/DaneVass/bartools) for downstream QC, analysis and visualization of population-level and single-cell level cellular barcoding datasets.  
-Please see our [preprint](https://www.biorxiv.org/content/10.1101/2023.11.21.568179v1.full) for application examples. 
 
-Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4, v1.5 and v1.6.
+Please see the BARtab & bartools [paper](https://doi.org/10.1016/j.crmeth.2024.100763) for application examples. 
+
+Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4 to v1.7.
 
 ## Parameters
 
@@ -97,7 +98,7 @@ Please check [NEWS.md](NEWS.md) for changes in BARtab v1.4, v1.5 and v1.6.
 
     Optional arguments:
       -profile                   Configuration profile to use. Can use multiple (comma separated)
-                                    Available: conda, singularity, docker, slurm, lsf
+                                    Available: conda, docker, singularity, apptainer, slurm, lsf
       --email                    Direct output messages to this address [default = '']
       --help                     Print this help statement.
 
@@ -178,7 +179,7 @@ See [citations](../CITATIONS.md)
 
 ## Installing the pipeline
 
-1. Install Nextflow using the instructions found [here](https://www.nextflow.io/docs/latest/getstarted.html) (and [here](https://www.nextflow.io/blog/2021/nextflow-developer-environment.html))
+1. Install Nextflow (version 25.04.0 or later) using the instructions found [here](https://www.nextflow.io/docs/latest/getstarted.html) (and [here](https://www.nextflow.io/blog/2021/nextflow-developer-environment.html))
     ```
     # download the executable
     curl get.nextflow.io | bash
@@ -201,7 +202,7 @@ See [citations](../CITATIONS.md)
     ### Docker
     Download the Docker image from docker hub.
     ```
-    docker pull henriettaholze/bartab:v1.4
+    docker pull danevass/bartab:v1.7.0
 
     nextflow run DaneVass/bartab -profile docker [options]
     ```
@@ -210,10 +211,21 @@ See [citations](../CITATIONS.md)
     ```
     export NXF_SINGULARITY_LIBRARYDIR=MY_SINGULARITY_IMAGES    # your singularity storage dir
     export NXF_SINGULARITY_CACHEDIR=MY_SINGULARITY_CACHE       # your singularity cache dir
-    singularity pull --dir $NXF_SINGULARITY_LIBRARYDIR henriettaholze-bartab-v1.4.img docker://henriettaholze/bartab:v1.4
+    singularity pull --dir $NXF_SINGULARITY_LIBRARYDIR danevass-bartab-v1.7.0.img docker://danevass/bartab:v1.7.0
 
     nextflow run DaneVass/bartab -profile singularity [options]
     ```
+
+    ### Apptainer
+    ```
+    export NXF_APPTAINER_LIBRARYDIR=MY_APPTAINER_IMAGES    # your apptainer storage dir
+    export NXF_APPTAINER_CACHEDIR=MY_APPTAINER_CACHE       # your apptainer cache dir
+    apptainer pull --dir $NXF_APPTAINER_LIBRARYDIR danevass-bartab-v1.7.0.img docker://danevass/bartab:v1.7.0
+
+    nextflow run DaneVass/bartab -profile apptainer [options]
+    ```
+    Pull the image on a node with internet access, e.g. a login node, if compute nodes have none.
+    Keeping the file name `danevass-bartab-v1.7.0.img` lets Nextflow find the image without pulling it again.
 
     ### Conda
     1. Install miniconda using the instructions found here: https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html 
@@ -228,7 +240,7 @@ See [citations](../CITATIONS.md)
 Print the help message with `nextflow run DaneVass/bartab --help`.  
 To run a specific branch or the pipeline use `-r <branch>`.
 
-Run any of the test datasets using `nextflow run DaneVass/bartab -profile <test_SE,test_PE,test_SE_ref_free,test_sc,test_sc_bam,test_sc_saw_fastq>,<conda,docker,singularity>,<slurm,lsf>`
+Run any of the test datasets using `nextflow run DaneVass/bartab -profile <test_SE,test_PE,test_SE_ref_free,test_sc,test_sc_bam,test_sc_saw_fastq>,<conda,docker,singularity,apptainer>,<slurm,lsf>`
 
 To run the pipeline with your own data, create a parameter yaml file and specify the location with `-params-file`.
 

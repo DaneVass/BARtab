@@ -1,3 +1,15 @@
+# BARtab 1.7.0
+
+- Compatible with Nextflow's strict syntax, the default from Nextflow 25.10. Running BARtab 1.6.0 or earlier with Nextflow 25.10 or later fails with `Config parsing failed` unless `NXF_SYNTAX_PARSER=v1` is set
+- Requires Nextflow 25.04.0 or later. Older versions stop with an error message
+- Maximum resources (`max_cpus`, `max_memory`, `max_time`) are applied with Nextflow's `resourceLimits` instead of the `check_max` function
+- New Docker image `danevass/bartab:v1.7.0`, built with micromamba from conda-forge and bioconda only. The Anaconda `defaults` channel is no longer used, which also removes it from `environment.yaml`
+- New `apptainer` profile to run the Docker image with Apptainer
+- Conda environment renamed to `bartab-1.7`. Recreate the environment with `mamba env create -f environment.yaml` to use `-profile conda`
+- Updated software versions: Nextflow 26.10.7, Python 3.12, pandas 2.3.3, R 4.4.2 (dplyr 1.1.4, data.table 1.17.8), cutadapt 5.2, fastp 1.0.1, samtools 1.22.1, MultiQC 1.32, UMI-tools 1.1.6, GNU parallel 20251122. FastQC, FLASh, bowtie and starcode are unchanged
+- Fix: the completion message is printed on separate lines again with Nextflow 26
+- Fix: single-cell read names passed to `umi_tools count_tab` are now `index_CB_UMI`, the order UMI-tools 1.1.5 and later expect. With UMI-tools 1.1.5 or later, earlier BARtab versions reported UMIs as cell IDs in single-cell count tables. Results with the previously pinned UMI-tools 1.1.4 were not affected, and BARtab now requires UMI-tools 1.1.5 or later
+
 # BARtab 1.6.0
 
 - Fix: errors of individual cutadapt runs with `constants=all` were ignored, and cutadapt used all available cores when fewer than 3 CPUs were assigned

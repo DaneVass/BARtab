@@ -24,12 +24,12 @@ workflow BULK {
         ///////////////////
         
         if ( params.mode == "single-bulk" ) {
-            readsChannel = Channel.fromPath ( ["${params.indir}/*.fq.gz", "${params.indir}/*.fastq.gz"] )
+            readsChannel = channel.fromPath ( ["${params.indir}/*.fq.gz", "${params.indir}/*.fastq.gz"] )
                 // creates the sample name
                 .map { file -> tuple ( file.baseName.replaceAll( /\.fastq|\.fq/, '' ), file ) }
                 .ifEmpty { error "Cannot find any *.{fastq,fq}.gz files in: ${params.indir}" }
         } else if ( params.mode == "paired-bulk" ) {
-            readsChannel = Channel.fromFilePairs ( "${params.indir}/*_R{1,2}*.{fastq,fq}.gz" )
+            readsChannel = channel.fromFilePairs ( "${params.indir}/*_R{1,2}*.{fastq,fq}.gz" )
                 .ifEmpty { error "Cannot find any *_R{1,2}*.{fastq,fq}.gz files in: ${params.indir}" }
         }
 
@@ -37,9 +37,9 @@ workflow BULK {
             reference = file ( params.ref )
         }
 
-        multiqcConfig = Channel.fromPath ( params.multiqc_config, checkIfExists: true )
+        multiqcConfig = channel.fromPath ( params.multiqc_config, checkIfExists: true )
         // QC files parsed by MultiQC
-        multiqcFiles  = Channel.empty()
+        multiqcFiles  = channel.empty()
 
         ///////////////
         // workflows //

@@ -14,7 +14,6 @@ process UMITOOLS_COUNT {
 
     script:
         def unmapped = cluster_unmapped ? "_unmapped" : ""
-        def starcode = starcode ? "_starcode" : ""
         def delimiter = params.pipeline == "splitpipe" ? "|" : "_"
         // umitools count_tab produces a different column order and frames the cell IDs in b'cell id'
         // count_tab also does not seem to produce a sensible log file
