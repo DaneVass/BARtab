@@ -1,5 +1,5 @@
 FROM mambaorg/micromamba:1.5.10
-LABEL authors="Henrietta Holze" \
+LABEL authors="Dane Vassiliadis" \
       description="Docker image containing all software requirements for the BARtab nextflow pipeline"
 
 # run as root like the previous nf-core based image, so Nextflow can write to the work directory on Linux hosts
