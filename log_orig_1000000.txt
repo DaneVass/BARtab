@@ -1,0 +1,10 @@
+############ Clean PCR chimerism ############
+
+Parsing sam file
+
+Parsed 1000000 reads
+Counted 218605 cell ID-UMI-barcode combinations (10000 cells, 500 barcodes)
+Removed 19244 cell ID-UMI-barcode combinations without maximum read count
+Kept 199361 (10000 cells, 500 barcodes)
+Removed 1373 cell ID-UMI-barcode combinations with read count ties
+Kept 197988 (10000 cells, 500 barcodes)

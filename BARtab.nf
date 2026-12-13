@@ -100,7 +100,7 @@ def helpMessage() {
 
     Resources:
       --max_cpus                 Maximum number of CPUs [default = 6]
-      --max_memory               Maximum memory [default = "14.GB"]
+      --max_memory               Maximum memory [default = "64.GB"]
       --max_time                 Maximum time [default = "40.h"]
 
     Optional arguments:
